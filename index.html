@@ -28,6 +28,13 @@ button:focus-visible{outline:4px solid #E11D74;outline-offset:1px}
 #view{position:absolute;right:12px;top:12px;display:flex;gap:8px}
 #view button{height:46px;padding:0 12px;font-size:16px;font-weight:700}
 #view button[aria-pressed=true]{background:#111;color:#fff}
+#zoom{position:absolute;right:12px;top:66px;height:46px;display:flex;align-items:center;gap:8px;background:#fff;border:2.5px solid #111}
+#zoom button{height:41px;width:44px;border:0;font-size:24px;font-weight:800;touch-action:none}
+#zoom #zFit{width:66px;font-size:16px;font-weight:700;border-left:2.5px solid #111;touch-action:manipulation}
+#zBar{-webkit-appearance:none;appearance:none;width:170px;height:41px;margin:0;background:linear-gradient(#111,#111) center/100% 4px no-repeat;cursor:pointer;touch-action:none}
+#zBar::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:34px;background:#FFD60A;border:2.5px solid #111;border-radius:0}
+#zBar::-moz-range-thumb{width:19px;height:29px;background:#FFD60A;border:2.5px solid #111;border-radius:0}
+#zBar:focus-visible{outline:4px solid #E11D74;outline-offset:1px}
 #msg{position:absolute;left:14px;bottom:14px;max-width:640px;background:#fff;border:2.5px solid #111;padding:9px 16px;font-size:19px;line-height:1.45;font-weight:600;pointer-events:none}
 #msg.bad{border-color:#E11D74;border-width:4px}
 #panel{position:absolute;left:900px;top:63px;width:380px;height:657px;border-left:3px solid #111;padding:12px 18px;display:flex;flex-direction:column;gap:11px}
@@ -78,7 +85,8 @@ button:focus-visible{outline:4px solid #E11D74;outline-offset:1px}
 <main id="stage">
   <canvas id="gl" aria-label="拼圖桌面"></canvas><canvas id="hand" aria-hidden="true"></canvas>
   <div id="shapes"></div><div id="units"></div>
-  <div id="view"><button id="demoBtn">▶ 看示範</button><button id="unitBtn" aria-pressed="false">看單元</button><button id="vl" aria-label="桌面往左轉">↶ 轉</button><button id="vr" aria-label="桌面往右轉">轉 ↷</button><button id="zoom" aria-pressed="false">放大</button></div>
+  <div id="view"><button id="demoBtn">▶ 看示範</button><button id="unitBtn" aria-pressed="false">看單元</button><button id="vl" aria-label="桌面往左轉">↶ 轉</button><button id="vr" aria-label="桌面往右轉">轉 ↷</button></div>
+  <div id="zoom" role="group" aria-label="縮放桌面"><button id="zOut" aria-label="縮小">−</button><input id="zBar" type="range" min="0" max="1" step="any" aria-label="縮放大小"><button id="zIn" aria-label="放大">＋</button><button id="zFit" aria-label="回到原來大小">100%</button></div>
   <div id="msg" role="status" aria-live="polite"></div>
   <div id="demo" hidden><div id="ways"></div><div aria-live="polite"><b id="dt"></b><span id="ds"></span></div><button id="dPrev">上一步</button><button id="dNext" class="main">下一步</button><button id="dAuto">自動播放</button><button id="dAgain">再看一次</button><button id="dShape">示範下一個圖形</button><button id="dExit">換我試試看</button></div>
   <div id="win" hidden><div><b id="wt"></b><span id="ws"></span></div><button id="wn"></button></div>
@@ -4518,7 +4526,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ========== 3. 狀態 ========== */
 let demo=null; // 示範模式：{b:示範用的桌面, sol, playing}；學生自己的桌面不會被改動
-let lv=0,sh=0,az=.3,el=.98,zoomed=false,over=false;
+let lv=0,sh=0,az=.3,el=.98,over=false;
 const boards=LEVELS.map(l=>l.map(()=>({pieces:[],hist:[],done:false})));
 const held={cells:PIECE.map(c=>[...c]),color:0,x:0,z:0,y:HOVER}; // x,z 是轉角方塊的格子座標
 const B=()=>demo?demo.b:boards[lv][sh], G=()=>LEVELS[lv][sh];
@@ -4590,7 +4598,7 @@ function drawUnits(){empty(unitG);const P=PARTS[lv][sh];$('units').innerHTML='';
 function unitText(){const P=PARTS[lv][sh],k=new Set(P.map(p=>p[0])).size;return P.length===1?`這個圖形本身就是單元 ${P[0][0]}，不能再拆成更小的單元。`:k===1?`這個圖形是單元 ${P[0][0]} 重複 ${P.length} 次。`:`這個圖形可以拆成 ${P.length} 塊、${k} 種單元。同色是同一種。`}
 // 單元編號畫在 2D 圖層
 function unitLabels(){if(!showU)return;hx.textAlign='center';hx.textBaseline='middle';for(const[u,c]of PARTS[lv][sh]){const mx=c.reduce((a,v)=>a+v[0],0)/c.length,mz=c.reduce((a,v)=>a+v[1],0)/c.length,o=c.reduce((a,v)=>Math.hypot(v[0]-mx,v[1]-mz)<Math.hypot(a[0]-mx,a[1]-mz)?v:a);
-    const f=occ(),y=f.has(key(o[0],1,o[1]))?2:f.has(key(o[0],0,o[1]))?1:0,p=toScreen(o[0]+.5,y,o[1]+.5),R=Math.max(10,Math.min(17,S*.34));if(!over){cast(p);if(ray.intersectObject(heldG,true).length)continue}hx.beginPath();hx.arc(p.x,p.y,R,0,7);hx.fillStyle='#fff';hx.fill();hx.lineWidth=2;hx.strokeStyle='#111';hx.stroke();hx.fillStyle='#111';hx.font=`800 ${R*1.3}px sans-serif`;hx.fillText(u,p.x,p.y+1)}}
+    const f=occ(),y=f.has(key(o[0],1,o[1]))?2:f.has(key(o[0],0,o[1]))?1:0,p=toScreen(o[0]+.5,y,o[1]+.5),R=Math.max(10,Math.min(26,S*.34));if(!over){cast(p);if(ray.intersectObject(heldG,true).length)continue}hx.beginPath();hx.arc(p.x,p.y,R,0,7);hx.fillStyle='#fff';hx.fill();hx.lineWidth=2;hx.strokeStyle='#111';hx.stroke();hx.fillStyle='#111';hx.font=`800 ${R*1.3}px sans-serif`;hx.fillText(u,p.x,p.y+1)}}
 let hc='';
 function drawHeld(){empty(heldG);heldG.add(pieceMesh(held.cells,COLORS[held.color][1]));hc=''}
 function drawGhost(){const L=landing(held.cells,Math.round(held.x),Math.round(held.z)),id=JSON.stringify(L.cells)+L.ok+held.color;
@@ -4607,13 +4615,28 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 function camera(){const w=W(),d=D(),{r,u}=basis();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const x of[-1,w+1])for(const z of[-1,d+1])for(const y of[0,HOVER+.8]){const p=[x,y,z],a=dot(p,r),b=dot(p,u);x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b)}
   // 上方留給圖形選單、下方留給訊息列、右側留給手
-  const availW=780,availH=demo?425:520; let ppu=Math.min(availW/(x1-x0),availH/(y1-y0),74), cx=(x0+x1)/2+40/ppu, cy=(y0+y1)/2-(demo?52:over?34:8)/ppu;
-  $('zoom').style.visibility=ppu<58?'':'hidden';if(zoomed&&ppu<58){ppu=Math.min(ppu*1.7,80);const p=[held.x+.5,1.6,held.z+.5];cx=dot(p,r);cy=dot(p,u)}
+  const availW=780,availH=demo?425:520; let ppu=Math.min(availW/(x1-x0),availH/(y1-y0),74)*zm;
+  const lim=Math.min(1,Math.max(0,1-1/zm)*1.5),mx=(w/2+1)*lim,mz=(d/2+1)*lim;pan[0]=Math.max(-mx,Math.min(mx,pan[0]));pan[2]=Math.max(-mz,Math.min(mz,pan[2]));
+  const cx=CX=(x0+x1)/2+40/ppu+dot(pan,r),cy=CY=(y0+y1)/2-(demo?52:over?34:8)/ppu+dot(pan,u);
   S=ppu; const f=[Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)];
   look.set(0,0,0);['x','y','z'].forEach((k,i)=>look[k]=r[i]*cx+u[i]*cy);
   cam.left=-450/ppu;cam.right=450/ppu;cam.top=328.5/ppu;cam.bottom=-328.5/ppu;
   cam.position.set(look.x+f[0]*60,look.y+f[1]*60,look.z+f[2]*60);cam.up.set(0,1,0);cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   sun.position.set(look.x-r[0]*4+f[0]*6,12,look.z-r[2]*4+f[2]*6);sun.target.position.copy(look);sun.target.updateMatrixWorld()}
+// 無段縮放：zm 是相對於「剛好看到整個圖形」的倍率，pan 是桌面上的平移量
+const ZMIN=.5,ZMAX=3; let zm=1,CX=0,CY=0,follow=false,fx=0,fz=0; const pan=[0,0,0];
+function panBy(a,b){const{r}=basis(),k=b/Math.sin(el);pan[0]+=a*r[0]-k*Math.sin(az);pan[2]+=a*r[2]-k*Math.cos(az);dirty=true}
+function zoomUI(){$('zBar').value=Math.log(zm/ZMIN)/Math.log(ZMAX/ZMIN);const t=Math.round(zm*100)+'%';$('zFit').textContent=t;$('zBar').setAttribute('aria-valuetext',t)}
+// 以畫面上的 p 點為中心縮放，p 點下的東西不會跑掉
+function zoomTo(z,p){camera();if(!p){const h=toScreen(held.x+.5,held.y+.5,held.z+.5);p=over?{x:410,y:300}:h}
+  const a=CX+(p.x-450)/S,b=CY+(328.5-p.y)/S;zm=Math.max(ZMIN,Math.min(ZMAX,z));camera();panBy(a-CX-(p.x-450)/S,b-CY-(328.5-p.y)/S);camera();zoomUI()}
+function zoomReset(){zm=1;pan[0]=pan[2]=0;follow=false;zoomUI();dirty=true}
+// 放大後，方塊移到畫面邊緣時，桌面跟著移動
+function track(){if(held.x!==fx||held.z!==fz){fx=held.x;fz=held.z;follow=true}
+  if(!follow||over||zm<=1||act?.k==='hand')return;let l=1e9,q=-1e9,t=1e9,m=-1e9;const k=calm?1:.2; // 範圍：手上的方塊、桌上的落點、手
+  for(const c of held.cells)for(const i of[0,1])for(const j of[0,1])for(const y of[0,HOVER+c[1]+1]){const p=toScreen(held.x+c[0]+i,y,held.z+c[2]+j);l=Math.min(l,p.x);q=Math.max(q,p.x);t=Math.min(t,p.y);m=Math.max(m,p.y)}
+  const fit=(a,b,A,B)=>b-a>B-A?(a+b-A-B)/2:a<A?a-A:b>B?b-B:0,dx=fit(l,q+90,20,880),dy=fit(t,m,125,demo?520:590);if(Math.hypot(dx,dy)<1){follow=false;return}
+  const o=[...pan];panBy(dx*k/S,-dy*k/S);camera();if(Math.hypot(pan[0]-o[0],pan[2]-o[2])<1e-4)follow=false}
 const toScreen=(x,y,z)=>{const v=new T.Vector3(x,y,z).project(cam);return{x:(v.x+1)*450,y:(1-v.y)*328.5}};
 const quarter=()=>{const q=Math.round(az/(Math.PI/2));return{r:[Math.round(Math.cos(q*Math.PI/2)),Math.round(-Math.sin(q*Math.PI/2))],n:[Math.round(Math.sin(q*Math.PI/2)),Math.round(Math.cos(q*Math.PI/2))]}};
 
@@ -4640,7 +4663,7 @@ let handOff={x:0,y:0,pose:'hold'};
 function placeHand(){hx.setTransform(dpr,0,0,dpr,0,0);hx.clearRect(0,0,900,657);unitLabels();if(over)return;
   // 捏住畫面上最右邊的那個小方塊
   let best=null;for(const c of held.cells){const p=toScreen(held.x+c[0]+.5,held.y+c[1]+.78,held.z+c[2]+.5);if(!best||p.x-p.y*.15>best.x-best.y*.15)best=p}
-  drawHand({x:best.x+S*.12+handOff.x,y:best.y-S*.2+handOff.y},{pose:handOff.pose,dir:Math.PI+.32,sc:Math.min(1.15,Math.max(.62,S/58))})}
+  drawHand({x:best.x+S*.12+handOff.x,y:best.y-S*.2+handOff.y},{pose:handOff.pose,dir:Math.PI+.32,sc:Math.min(1.6,Math.max(zm<1?.4:.62,S/58))})}
 
 /* ========== 8. 上層／下層平面圖 ========== */
 function drawMaps(L){const{r,n}=quarter(),w=W(),d=D(),o=occ(),uv=(x,z)=>[x*r[0]+z*r[1],x*n[0]+z*n[1]];
@@ -4659,7 +4682,7 @@ let dpr=1,dirty=true,busy=false; const tw=new Set();
 const tween=(ms,f,end)=>{if(calm)ms=1;const t={t0:performance.now(),ms,f,end};tw.add(t);dirty=true};
 function frame(now){requestAnimationFrame(frame);
   for(const t of[...tw]){const k=Math.min(1,Math.max(0,(now-t.t0)/t.ms));t.f(1-(1-k)**3);dirty=true;if(k===1){tw.delete(t);t.end?.()}}
-  if(!dirty)return;dirty=false;camera();heldG.position.set(held.x,held.y,held.z);heldG.visible=ghost.visible=!over;
+  if(!dirty)return;dirty=false;camera();track();heldG.position.set(held.x,held.y,held.z);heldG.visible=ghost.visible=!over;
   if(!over&&!busy)drawGhost();ghost.visible=!over&&!busy;R.render(scene,cam);placeHand()}
 function resize(){const s=Math.min(innerWidth/1280,innerHeight/720);$('app').style.transform=`translate(${(innerWidth-1280*s)/2}px,${(innerHeight-720*s)/2}px) scale(${s})`;
   dpr=Math.min(2.5,(devicePixelRatio||1)*s);R.setPixelRatio(dpr);R.setSize(900,657,false);$('hand').width=900*dpr;$('hand').height=657*dpr;dirty=true}
@@ -4773,7 +4796,7 @@ $('dShape').onclick=()=>{go(lv,sh+1);demoStart()};
 function paintCols(){$('cols').innerHTML=COLORS.map((c,i)=>`<button data-c="${i}" style="background:${c[1]}" aria-label="${c[0]}色" aria-pressed="${i===held.color}"></button>`).join('')}
 // 換圖形時，手先停在離中央最近、放得下的位置
 function startSpot(){const cx=held.x,cz=held.z;let best=null;for(let z=0;z<D();z++)for(let x=0;x<W();x++)if(landing(held.cells,x,z).ok){const d=Math.hypot(x-cx,z-cz);if(!best||d<best[0])best=[d,x,z]}if(best)[,held.x,held.z]=best}
-function go(l,s){demoOff();lv=l;sh=s;for(const t of tw)tw.delete(t);busy=false;held.y=HOVER;handOff.x=0;handOff.pose='hold';over=B().done;marks=[];empty(mark);zoomed=false;$('zoom').setAttribute('aria-pressed',false);
+function go(l,s){if(l!==lv||s!==sh)zoomReset();demoOff();lv=l;sh=s;for(const t of tw)tw.delete(t);busy=false;held.y=HOVER;handOff.x=0;handOff.pose='hold';over=B().done;marks=[];empty(mark);
   held.cells=PIECE.map(c=>[...c]);held.x=Math.max(0,Math.floor(W()/2)-1);held.z=Math.floor(D()/2);startSpot();goal.set(held.x,held.z);
   $('win').hidden=true;drawPaper();drawUnits();drawPlaced();drawHeld();ui();save();drawMaps();dirty=true;
   if(over)finish();else say(showU?unitText():'抓住手上的方塊拖曳，把黑線裡面疊滿兩層。')}
@@ -4785,18 +4808,24 @@ const cast=p=>ray.setFromCamera(new T.Vector2(p.x/450-1,1-p.y/328.5),cam);
 function onPlane(p,y){cast(p);const v=new T.Vector3();return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-y),v)?v:null}
 function hitHand(p){if(over||demo)return false;const c=toScreen(held.x+.5,held.y+.5,held.z+.5);cast(p);if(ray.intersectObject(heldG,true).length)return true;
   if(!showU&&hx.getImageData(p.x*dpr|0,p.y*dpr|0,1,1).data[3]>100)return true;const g=toScreen(...held.cells.map(c=>[held.x+c[0]+.5,held.y+c[1]+.78,held.z+c[2]+.5]).reduce((a,b)=>toScreen(...b).x>toScreen(...a).x?b:a));if(showU&&p.x>g.x-20&&p.x<g.x+150&&Math.abs(p.y-g.y)<55)return true;return Math.hypot(p.x-c.x,p.y-c.y)<34}
-gl.addEventListener('pointerdown',e=>{if(act)return;const p=local(e);gl.setPointerCapture(e.pointerId);
+const pts=new Map(),two=()=>{const[a,b]=[...pts.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))}};
+gl.addEventListener('pointerdown',e=>{const p=local(e);gl.setPointerCapture(e.pointerId);pts.set(e.pointerId,p);
+  if(pts.size===2){if(act?.k==='hand'&&!busy)moveTo(goal.x,goal.z);follow=false;act={k:'pinch',...two()};return} // 兩指：縮放並移動桌面
+  if(act||pts.size>1)return;if(e.button>0){act={k:'pan',id:e.pointerId,p};return}
   if(!busy&&hitHand(p))act={k:'hand',s:onPlane(p,held.y),x:held.x,z:held.z};
   else{cast(p);const h=ray.intersectObject(placed,true)[0];act={k:'view',az,el,hit:h?h.object.parent.userData.i:null}}
   act.id=e.pointerId;act.p=p;act.moved=false});
-gl.addEventListener('pointermove',e=>{if(!act||e.pointerId!==act.id){gl.style.cursor=!act&&hitHand(local(e))?'grab':'default';return}
+gl.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,local(e));
+  if(act?.k==='pinch'){if(pts.size<2)return;const t=two();zoomTo(zm*t.d/act.d,act);panBy((act.x-t.x)/S,(t.y-act.y)/S);follow=false;Object.assign(act,t);return}
+  if(act?.k==='pan'&&e.pointerId===act.id){const p=local(e);panBy((act.p.x-p.x)/S,(p.y-act.p.y)/S);follow=false;act.p=p;return}
+  if(!act||e.pointerId!==act.id){gl.style.cursor=!act&&hitHand(local(e))?'grab':'default';return}
   const p=local(e);if(!act.moved&&Math.hypot(p.x-act.p.x,p.y-act.p.y)<7)return;act.moved=true;
-  if(act.k==='hand'){if(busy)return;gl.style.cursor='grabbing';const zoomKeep=zoomed;const v=zoomKeep?null:onPlane(p,held.y);let x,z;
+  if(act.k==='hand'){if(busy)return;gl.style.cursor='grabbing';const v=onPlane(p,held.y);let x,z;
     if(v){x=act.x+v.x-act.s.x;z=act.z+v.z-act.s.z}else{const{r}=basis(),dx=(p.x-act.p.x)/S,dy=(p.y-act.p.y)/S/Math.sin(el);x=act.x+dx*r[0]+dy*Math.sin(az);z=act.z+dx*r[2]+dy*Math.cos(az)}
     [held.x,held.z]=clampXZ(x,z);goal.set(held.x,held.z);const L=landing(held.cells,goal.x,goal.z);say(L.ok?'落點在黑線裡面，可以按「放下方塊」了。':L.why,!L.ok)}
   else{az=act.az-(p.x-act.p.x)*.008;el=Math.max(.5,Math.min(1.35,act.el+(p.y-act.p.y)*.005));hc=''}
   dirty=true});
-const up=e=>{if(!act||e.pointerId!==act.id)return;const a=act;act=null;gl.style.cursor='default';
+const up=e=>{pts.delete(e.pointerId);if(act?.k==='pinch'){act=null;return}if(act?.k==='pan'&&e.pointerId===act.id){act=null;return}if(!act||e.pointerId!==act.id)return;const a=act;act=null;gl.style.cursor='default';
   if(a.k==='hand'){if(!busy)moveTo(goal.x,goal.z)}
   else if(!a.moved&&!demo&&e.type==='pointerup'){if(a.hit!=null)pick(a.hit);else if(!busy&&!over){const v=onPlane(a.p,0);if(v&&v.x>-1&&v.z>-1&&v.x<W()+1&&v.z<D()+1){goal.set(Math.floor(v.x),Math.floor(v.z));moveTo(goal.x,goal.z,220)}}}
   if(over)drawMaps()};
@@ -4807,11 +4836,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.c&&!busy){held.color=+d.c;paintCols();drawHeld();dirty=true}});
 $('drop').onclick=put;$('undo').onclick=undo;$('clear').onclick=clearAll;$('hint').onclick=hint;$('vl').onclick=()=>spin(-1);$('vr').onclick=()=>spin(1);
 $('unitBtn').onclick=()=>{showU=!showU;drawUnits();if(!demo&&!over)say(showU?unitText():'抓住手上的方塊拖曳，把黑線裡面疊滿兩層。');dirty=true};
-$('zoom').onclick=()=>{zoomed=!zoomed;$('zoom').setAttribute('aria-pressed',zoomed);dirty=true};
-addEventListener('keydown',e=>{if(demo)return;const k={ArrowLeft:()=>nudge(-1,0),ArrowRight:()=>nudge(1,0),ArrowUp:()=>nudge(0,-1),ArrowDown:()=>nudge(0,1),q:()=>turn('L'),e:()=>turn('R'),w:()=>turn('F'),d:()=>turn('S'),z:undo}[e.key]||(e.key===' '&&e.target.tagName!=='BUTTON'?put:null);if(k&&!e.ctrlKey&&!e.metaKey){e.preventDefault();k()}});
+/* 縮放：滑桿、按住 −／＋、滾輪或觸控板、兩指 */
+gl.addEventListener('contextmenu',e=>e.preventDefault());
+gl.addEventListener('wheel',e=>{e.preventDefault();if(act)return;const d=e.deltaY*(e.deltaMode===1?30:e.deltaMode===2?400:1);zoomTo(zm*Math.exp(-Math.max(-150,Math.min(150,d))*(e.ctrlKey?.01:.0015)),local(e))},{passive:false});
+let gz=1;gl.addEventListener('gesturestart',e=>{e.preventDefault();gz=zm});gl.addEventListener('gesturechange',e=>{e.preventDefault();if(!pts.size)zoomTo(gz*e.scale,local(e))}); // Safari 觸控板
+$('zBar').oninput=e=>zoomTo(ZMIN*(ZMAX/ZMIN)**e.target.value);$('zBar').addEventListener('pointerup',e=>e.target.blur());
+$('zFit').onclick=zoomReset;
+for(const[i,s]of[['zOut',-1],['zIn',1]]){let on=0;const b=$(i),stop=()=>on++;
+  b.onpointerdown=e=>{if(e.button)return;b.setPointerCapture(e.pointerId);const me=++on;let t=performance.now();zoomTo(zm*1.04**s);const f=()=>{if(on!==me)return;const n=performance.now();zoomTo(zm*Math.exp(s*(n-t)*.0009));t=n;requestAnimationFrame(f)};requestAnimationFrame(f)};
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=stop;b.oncontextmenu=e=>e.preventDefault();b.onclick=e=>{if(!e.detail)zoomTo(zm*1.1**s)}} // detail 0：用鍵盤按
+addEventListener('keydown',e=>{if(demo||e.target.id==='zBar')return;const k={ArrowLeft:()=>nudge(-1,0),ArrowRight:()=>nudge(1,0),ArrowUp:()=>nudge(0,-1),ArrowDown:()=>nudge(0,1),q:()=>turn('L'),e:()=>turn('R'),w:()=>turn('F'),d:()=>turn('S'),z:undo}[e.key]||(e.key===' '&&e.target.tagName!=='BUTTON'?put:null);if(k&&!e.ctrlKey&&!e.metaKey){e.preventDefault();k()}});
 addEventListener('resize',resize);
-load();resize();paintCols();go(lv,sh);requestAnimationFrame(frame);
-window.puzzle={LEVELS,DEMOS,PARTS,UNITS,held,goal,boards,landing,toScreen,demo:()=>demo,state:()=>({lv,sh,over,busy,S,n:tw.size})}; // 測試用
+load();zoomUI();resize();paintCols();go(lv,sh);requestAnimationFrame(frame);
+window.puzzle={LEVELS,DEMOS,PARTS,UNITS,held,goal,boards,landing,toScreen,demo:()=>demo,state:()=>({lv,sh,over,busy,S,zm,pan:[...pan],n:tw.size})}; // 測試用
 }
 </script>
 </body>
