@@ -67,6 +67,7 @@ button:focus-visible{outline:4px solid #E11D74;outline-offset:1px}
 #demo button{height:56px;padding:0 13px;font-size:17px;font-weight:700;white-space:nowrap}
 #demo button:disabled{opacity:.35;cursor:default}
 #demo .main{background:#111;color:#fff}
+#credit{position:absolute;right:18px;bottom:3px;font-size:15px;line-height:20px;color:#111;white-space:nowrap}
 #panel button.on{background:#FFD60A;color:#111}
 #panel.demo .cols,#panel.demo .acts{opacity:.3}
 </style>
@@ -100,6 +101,7 @@ button:focus-visible{outline:4px solid #E11D74;outline-offset:1px}
   <button id="drop">放下方塊</button>
   <div class="cols" id="cols" aria-label="方塊顏色"></div>
   <div class="acts"><button id="undo">上一步</button><button id="clear">全部拿掉</button><button id="hint">給我提示</button></div>
+  <div id="credit">本活動的原創是張惟淳老師</div>
 </aside>
 </div>
 <script>var THREE=(()=>{var Aa=Object.defineProperty;var ih=Object.getOwnPropertyDescriptor;var sh=Object.getOwnPropertyNames;var rh=Object.prototype.hasOwnProperty;var ah=(i,t)=>{for(var e in t)Aa(i,e,{get:t[e],enumerable:!0})},oh=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of sh(t))!rh.call(i,s)&&s!==e&&Aa(i,s,{get:()=>t[s],enumerable:!(n=ih(t,s))||n.enumerable});return i};var lh=i=>oh(Aa({},"__esModule",{value:!0}),i);var Bm={};ah(Bm,{BackSide:()=>ye,BufferGeometry:()=>Be,CapsuleGeometry:()=>ji,CylinderGeometry:()=>ts,DirectionalLight:()=>ls,Float32BufferAttribute:()=>ae,Group:()=>An,HemisphereLight:()=>as,Mesh:()=>Ye,MeshBasicMaterial:()=>Ei,MeshLambertMaterial:()=>is,OrthographicCamera:()=>jn,Plane:()=>Ue,Quaternion:()=>qe,Raycaster:()=>cs,Scene:()=>Xi,SphereGeometry:()=>ns,Vector2:()=>Ft,Vector3:()=>k,WebGLRenderer:()=>ya});/**
