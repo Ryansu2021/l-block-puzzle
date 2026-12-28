@@ -77,7 +77,13 @@ button:focus-visible{outline:4px solid #E11D74;outline-offset:1px}
 #demo button{height:56px;padding:0 13px;font-size:17px;font-weight:700;white-space:nowrap}
 #demo button:disabled{opacity:.35;cursor:default}
 #demo .main{background:#111;color:#fff}
-#credit{position:absolute;right:18px;bottom:3px;font-size:15px;line-height:20px;color:#111;white-space:nowrap}
+#credit{position:absolute;right:18px;bottom:3px;font-size:15px;line-height:20px;color:#111;white-space:nowrap;text-align:right}
+#credit span{display:none}
+/* 第五關多兩行加註，平面圖和放下按鈕略縮，讓出位置 */
+#app.pi #credit span{display:block}
+#app.pi .maps canvas{width:142px;height:130px;margin:0 auto 2px}
+#app.pi #drop{height:54px}
+#app.pi #panel{gap:9px}
 #panel button.on{background:#FFD60A;color:#111}
 #panel.demo .cols,#panel.demo .acts{opacity:.3}
 </style>
@@ -112,7 +118,7 @@ button:focus-visible{outline:4px solid #E11D74;outline-offset:1px}
   <button id="drop">放下方塊</button>
   <div class="cols" id="cols" aria-label="方塊顏色"></div>
   <div class="acts"><button id="undo">上一步</button><button id="clear">全部拿掉</button><button id="hint">給我提示</button></div>
-  <div id="credit">本活動的原創是張惟淳老師</div>
+  <div id="credit">本活動的原創是張惟淳老師<span>「π 3.14」不是張惟淳老師的原稿，<br>由蘇恭弘老師自行安排調整</span></div>
 </aside>
 </div>
 <script>var THREE=(()=>{var Aa=Object.defineProperty;var ih=Object.getOwnPropertyDescriptor;var sh=Object.getOwnPropertyNames;var rh=Object.prototype.hasOwnProperty;var ah=(i,t)=>{for(var e in t)Aa(i,e,{get:t[e],enumerable:!0})},oh=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of sh(t))!rh.call(i,s)&&s!==e&&Aa(i,s,{get:()=>t[s],enumerable:!(n=ih(t,s))||n.enumerable});return i};var lh=i=>oh(Aa({},"__esModule",{value:!0}),i);var Bm={};ah(Bm,{BackSide:()=>ye,BufferGeometry:()=>Be,CapsuleGeometry:()=>ji,CylinderGeometry:()=>ts,DirectionalLight:()=>ls,Float32BufferAttribute:()=>ae,Group:()=>An,HemisphereLight:()=>as,Mesh:()=>Ye,MeshBasicMaterial:()=>Ei,MeshLambertMaterial:()=>is,OrthographicCamera:()=>jn,Plane:()=>Ue,Quaternion:()=>qe,Raycaster:()=>cs,Scene:()=>Xi,SphereGeometry:()=>ns,Vector2:()=>Ft,Vector3:()=>k,WebGLRenderer:()=>ya});/**
@@ -4806,7 +4812,7 @@ $('dShape').onclick=()=>{go(lv,sh+1);demoStart()};
 function paintCols(){$('cols').innerHTML=COLORS.map((c,i)=>`<button data-c="${i}" style="background:${c[1]}" aria-label="${c[0]}色" aria-pressed="${i===held.color}"></button>`).join('')}
 // 換圖形時，手先停在離中央最近、放得下的位置
 function startSpot(){const cx=held.x,cz=held.z;let best=null;for(let z=0;z<D();z++)for(let x=0;x<W();x++)if(landing(held.cells,x,z).ok){const d=Math.hypot(x-cx,z-cz);if(!best||d<best[0])best=[d,x,z]}if(best)[,held.x,held.z]=best}
-function go(l,s){if(l!==lv||s!==sh)zoomReset();demoOff();lv=l;sh=s;for(const t of tw)tw.delete(t);busy=false;held.y=HOVER;handOff.x=0;handOff.pose='hold';over=B().done;marks=[];empty(mark);
+function go(l,s){if(l!==lv||s!==sh)zoomReset();demoOff();lv=l;sh=s;$('app').className=l===4?'pi':'';for(const t of tw)tw.delete(t);busy=false;held.y=HOVER;handOff.x=0;handOff.pose='hold';over=B().done;marks=[];empty(mark);
   held.cells=PIECE.map(c=>[...c]);held.x=Math.max(0,Math.floor(W()/2)-1);held.z=Math.floor(D()/2);startSpot();goal.set(held.x,held.z);
   $('win').hidden=true;drawPaper();drawUnits();drawPlaced();drawHeld();ui();save();drawMaps();dirty=true;
   if(over)finish();else say(showU?unitText():'抓住手上的方塊拖曳，把黑線裡面疊滿兩層。')}
